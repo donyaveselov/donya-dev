@@ -204,6 +204,11 @@ export class Tags {
     void document.fonts.ready.then(() => {
       this.measure(); // the web font changes the widths
     });
+    // fonts.ready can settle before the pixel font is even requested (a font loads only once text uses it), so a
+    // label measured in the fallback font stayed too wide: measure again whenever a font finishes loading
+    document.fonts.addEventListener('loadingdone', () => {
+      this.measure();
+    });
   }
 
   private measure(): void {

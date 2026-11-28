@@ -295,6 +295,9 @@ class RoomApp {
     void document.fonts.ready.then(() => {
       this.pin.measure();
     });
+    document.fonts.addEventListener('loadingdone', () => {
+      this.pin.measure();
+    });
     // a route that sits down goes to the monitor; otherwise the talkie says hello (after such a route it does so
     // when the visitor is back in the room)
     if (route.sit) {

@@ -23,6 +23,8 @@ export interface Project {
     app: string;
     /** The query parameter the site takes its language from. */
     langParam?: string;
+    /** Or a path prefix per language, for sites that put the language in the URL path (kompy.app/en). */
+    langPath?: Partial<Record<Lang, string>>;
   };
   summary: Bilingual;
   stack: string[];
@@ -159,7 +161,7 @@ export const PROJECTS: readonly Project[] = [
       en: 'Author: product, backend, frontend, bot, deployment',
     },
     url: 'https://kompy.app',
-    site: { app: 'kompy-app' },
+    site: { app: 'kompy-app', langPath: { en: '/en' } },
     summary: {
       ru: 'Человек проходит квиз: гражданство, доход, сбережения, семья, цели, отношение к рискам. Движок прогоняет профиль по 21 стране и примерно 140 визовым маршрутам и отдаёт топ стран с объяснением, почему подходит каждая. Полный отчёт приходит PDF-файлом от Telegram-бота. Вокруг этого: гайды по странам на трёх языках, новостной канал и своя аналитика.',
       en: 'A person takes a quiz: citizenship, income, savings, family, goals, attitude to risk. The engine runs the profile through 21 countries and about 140 visa routes and returns the top countries with the reasons each one fits. The full report arrives as a PDF from a Telegram bot. Around it: country guides in three languages, a news channel and in-house analytics.',
@@ -232,6 +234,8 @@ export const siteApp = (p: Project): string => p.site?.app ?? 'browser';
 
 /** The address a project's site opens at, in the language when the site takes one. */
 export function siteUrl(p: Project, lang: Lang): string {
+  const path = p.site?.langPath?.[lang];
+  if (path) return `${p.url}${path}`;
   const q = p.site?.langParam;
   return `${p.url}/${q ? `?${q}=${lang}` : ''}`;
 }

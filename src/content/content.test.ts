@@ -50,6 +50,11 @@ describe('content integrity', () => {
     expect(siteUrl(wax, 'en')).toBe('https://wax.donya.dev/?lang=en');
     expect(siteApp(verifikat)).toBe('browser');
     expect(siteUrl(verifikat, 'ru')).toBe('https://verifikat.ru/');
+    // kompy.app keeps the language in the path: Russian at the root, English under /en
+    const kompy = findProject('kompy');
+    if (!kompy) throw new Error('no kompy');
+    expect(siteUrl(kompy, 'en')).toBe('https://kompy.app/en');
+    expect(siteUrl(kompy, 'ru')).toBe('https://kompy.app/');
     for (const p of PROJECTS) {
       expect(p.url).toMatch(/^https:\/\/[a-z0-9.-]+$/);
       if (p.repo) expect(p.repo).toMatch(/^https:\/\/github\.com\//);
