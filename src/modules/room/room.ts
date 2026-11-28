@@ -518,7 +518,17 @@ class RoomApp {
   }
 
   private debugHandle(room: Room): RoomDebugHandle {
+    const host = this.debugHost();
     return {
+      setHour: (hour) => {
+        host.setHour(hour);
+      },
+      setState: (state, game) => {
+        host.setState(state, game ?? null);
+      },
+      setWeather: (kind) => {
+        host.setWeather(kind);
+      },
       sitDown: (which) => {
         room.handoff.sitDown(which);
       },
