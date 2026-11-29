@@ -23,8 +23,10 @@ into one HTML file. That is why the history starts with an import and not with a
   re-tuning every preset against the pixel harness, so it is deferred on purpose and the version is pinned exactly.
 - **The model is one JSON request.** `public/room.json` is the Blender export quantized by gltfpack, gzipped and
   base64-encoded, inflated in the browser with `DecompressionStream`. One file that any static host can serve, fetched as `room.json?v=<content hash>` and cached for good.
-- **The desktop loads after the room.** The room is the first paint; the desktop (about as much code again, mostly
-  XP icon bitmaps) is a separate chunk fetched once the room is up, so it never delays the first frame.
+- **The desktop loads after the room, its pictures when they are needed.** The room is the first paint; the desktop's
+  code is a separate chunk fetched once the room is up, so it never delays the first frame. Its pictures (XP icons,
+  wallpaper, screenshots) are files with hashed names: the ones the fly-in paints are fetched when the visitor heads
+  for a monitor (a hover, a touch, the tour's projects step), the rest when their window opens.
 - **A pixel-exact 3D → DOM hand-off.** The monitor in the scene shows a snapshot painted from the real desktop's DOM.
   At the end of the fly-in the canvas is swapped for the DOM desktop at the same pixels, so there is no visible cut.
 - **A deterministic pixel regression harness.** The port had to keep every pixel, so `scripts/regress.mjs` freezes the

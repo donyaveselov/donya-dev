@@ -1,5 +1,6 @@
 // The Windows XD desktop is a module of its own, loaded after the room is up (or at once when someone sits down
-// first): the room does not wait for about a megabyte of shell, apps and icon bitmaps it needs only after a click.
+// first): the room does not wait for the shell and its apps, which it needs only after a click. Their pictures are files
+// of their own, fetched later still (src/modules/room/room.ts, headForDesk).
 import { setDesktop } from './desktop-registry';
 
 let loading: Promise<boolean> | null = null;

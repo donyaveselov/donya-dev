@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
 import type { Plugin } from 'vite';
@@ -10,6 +10,8 @@ import type { Lang } from './src/types';
 const ROOM_JSON = fileURLToPath(new URL('./public/room.json', import.meta.url));
 const ROUTES_TS = fileURLToPath(new URL('./src/modules/room/routes.ts', import.meta.url));
 const SEO_TS = fileURLToPath(new URL('./src/services/seo.ts', import.meta.url));
+const XP_DIR = fileURLToPath(new URL('./src/assets/xp/', import.meta.url));
+const XP_ICONS = 'virtual:xp-icons';
 
 /**
  * Cache-busts the model: the page fetches room.json?v=<md5[:10] of the file>, so the host can cache it for good.
@@ -28,6 +30,51 @@ function roomCacheBust(): Plugin {
     generateBundle(_options, bundle) {
       const busted = Object.values(bundle).some((file) => file.type === 'chunk' && file.code.includes('room.json?v='));
       if (!busted) this.error('no "room.json?v=" in the built scripts: the model would be fetched without its version');
+    },
+  };
+}
+
+/**
+ * The Windows XP bitmaps (src/assets/xp/*.png, a couple of hundred small files). The build emits each as
+ * assets/xp/<name>-<hash>.png, and `virtual:xp-icons` hands the desktop their names and hashes as one small table
+ * (`AT` + name + `FILES[name]` + '.png'): a few kB in the desktop's chunk, against about 17 kB for an import per file.
+ * In dev the files are served from src/assets/xp/ as they are.
+ */
+export function xpIcons(): Plugin {
+  let build = false;
+  let base = '/';
+  let dir = 'assets';
+  const resolved = '\0' + XP_ICONS;
+  return {
+    name: 'donya:xp-icons',
+    configResolved(config) {
+      build = config.command === 'build';
+      base = config.base;
+      dir = config.build.assetsDir;
+    },
+    resolveId(id) {
+      return id === XP_ICONS ? resolved : undefined;
+    },
+    load(id) {
+      if (id !== resolved) return undefined;
+      const files: Record<string, string> = {};
+      for (const file of readdirSync(XP_DIR)
+        .filter((f) => f.endsWith('.png'))
+        .sort()) {
+        const name = file.slice(0, -'.png'.length);
+        this.addWatchFile(XP_DIR + file);
+        if (!build) {
+          files[name] = '';
+          continue;
+        }
+        const source = readFileSync(XP_DIR + file);
+        const hash = createHash('sha256').update(source).digest('base64url').slice(0, 8);
+        this.emitFile({ type: 'asset', fileName: `${dir}/xp/${name}-${hash}.png`, source });
+        files[name] = '-' + hash;
+      }
+      if (Object.keys(files).length === 0) this.error(`no XP bitmaps in ${XP_DIR}`);
+      const at = build ? `${base}${dir}/xp/` : '/src/assets/xp/';
+      return `export const AT = ${JSON.stringify(at)};\nexport const FILES = ${JSON.stringify(files)};\n`;
     },
   };
 }
@@ -105,11 +152,14 @@ export function routePages(names: () => Promise<readonly string[]> = routeNames,
 // folder. Only index.html is a build input.
 export default defineConfig({
   base: '/',
-  plugins: [roomCacheBust(), routePages()],
+  plugins: [roomCacheBust(), xpIcons(), routePages()],
   build: {
-    // Two chunks of about 660-680 kB each: the room with three.js, and the desktop with its XP icon bitmaps inlined
-    // as base64. Warn only when one outgrows that.
+    // The room chunk (three.js) is about 670 kB; the desktop's is under 300 kB. Warn only when one outgrows that.
     chunkSizeWarningLimit: 750,
+    // No picture is inlined as a data: URL: every image is a file with a hashed name, cached for good and downloaded
+    // only when something shows it (the desktop's pictures load when the visitor heads for a monitor, see
+    // src/modules/room/room.ts, or when their window opens).
+    assetsInlineLimit: 0,
     // esbuild, not the default Lightning CSS: Lightning drops `backdrop-filter` when `-webkit-backdrop-filter` sits
     // next to it (the blur is lost in Chrome); esbuild keeps both.
     cssMinify: 'esbuild',

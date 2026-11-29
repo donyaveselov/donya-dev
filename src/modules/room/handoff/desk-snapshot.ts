@@ -1,6 +1,6 @@
 /* The desktop painted onto the 3D monitor during the hand-off: wallpaper, icons, taskbar, start button, clock,
    measured from the live DOM desktop (already open and laid out, just invisible) and drawn into a canvas. */
-import { DESKTOP_DOM as D, desktopWallpaper } from '../../../services/desktop-registry';
+import { DESKTOP_DOM as D, desktopHandoffImages, desktopWallpaper } from '../../../services/desktop-registry';
 import { ctx2d } from '../scene/textures';
 
 interface Box {
@@ -100,18 +100,68 @@ export const boxOnGlass = (fit: GlassFit, r: Box): Rect => [
 
 // cached: a re-measure never paints a frame without the wallpaper
 const images = new Map<string, HTMLImageElement>();
+/** each picture's decode, once it is over (decoded, or failed: a broken picture is not waited for) */
+const settled = new Map<HTMLImageElement, Promise<void>>();
+const done = new WeakSet<HTMLImageElement>();
 function img(src: string | null | undefined): HTMLImageElement | null {
   if (!src) return null;
   let im = images.get(src);
   if (!im) {
-    im = new Image();
-    im.src = src;
-    images.set(src, im);
+    const el = new Image();
+    el.src = src;
+    images.set(src, el);
+    const over = (): void => {
+      done.add(el);
+    };
+    settled.set(el, el.decode().then(over, over));
+    im = el;
   }
   return im;
 }
 const hrefOf = (el: Element | null): string | null => el?.getAttribute('href') ?? null;
 const ready = (im: HTMLImageElement | null | undefined): im is HTMLImageElement => !!im?.complete && !!im.naturalWidth;
+/** The Start button's picture: a stylesheet background (a theme bitmap, see src/modules/desktop/icons.ts). */
+const backgroundOf = (el: Element): string | undefined =>
+  /url\("?([^")]+)"?\)/.exec(getComputedStyle(el).backgroundImage || '')?.[1];
+
+/**
+ * Downloads and decodes what the painted desktop shows (its wallpaper, icons, Start button and taskbar pictures), read
+ * from the mounted desktop, so that they are in before the flight needs them. Resolves when all are (or failed).
+ */
+export function warmDesk(host: HTMLElement | null): Promise<void> {
+  const root = host?.querySelector(D.root);
+  const urls = new Set<string>(desktopHandoffImages());
+  const add = (u: string | null | undefined): void => {
+    if (u) urls.add(u);
+  };
+  if (root) {
+    const wi = root.querySelector(D.wallpaper);
+    add(wi ? hrefOf(wi) : desktopWallpaper());
+    const sb = root.querySelector(D.startButton);
+    if (sb) add(backgroundOf(sb));
+    root
+      .querySelector(D.taskbar)
+      ?.querySelectorAll('image')
+      .forEach((ie) => {
+        add(hrefOf(ie));
+      });
+    root.querySelectorAll(`${D.iconImage} image`).forEach((ie) => {
+      add(hrefOf(ie));
+    });
+  }
+  const waits = [...urls].flatMap((u) => {
+    const im = img(u);
+    const p = im && settled.get(im);
+    return p ? [p] : [];
+  });
+  return Promise.all(waits).then(() => undefined);
+}
+
+/** Every picture the snapshot paints is decoded (or failed): painting it now leaves nothing out. */
+export function snapshotReady(snap: DeskSnapshot): boolean {
+  const all = [snap.wall, snap.sbImg, snap.taskIcon, ...snap.icons.map((i) => i.im), ...snap.bits.map((b) => b.im)];
+  return all.every((im) => !im || done.has(im));
+}
 
 /** An icon label as the browser wrapped it: each line's text and box, read character by character from the layout. */
 function labelLines(el: Element, rr: DOMRect): LabelLine[] {
@@ -159,8 +209,7 @@ export function deskSnapshot(host: HTMLElement | null): DeskSnapshot | null {
   const sb = root.querySelector(D.startButton);
   if (sb) {
     snap.sb = rel(sb);
-    const mm = /url\("?([^")]+)"?\)/.exec(getComputedStyle(sb).backgroundImage || '');
-    snap.sbImg = img(mm?.[1]);
+    snap.sbImg = img(backgroundOf(sb));
   }
   const tray = root.querySelector(D.tray);
   if (tray) snap.tray = rel(tray);

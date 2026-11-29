@@ -2,7 +2,7 @@
 // chording, a touch flag mode and three sizes.
 import { fill } from '../../../i18n/i18n';
 import type { Bilingual, XPAppApi } from '../../../types';
-import { ico } from '../../desktop/icons';
+import { ico, warmIcons } from '../../desktop/icons';
 import { registerApp } from '../../desktop/apps';
 import { ICONS } from '../../../components/kit/icons';
 import { reduced, ui } from '../../../components/kit/kit';
@@ -105,6 +105,8 @@ interface Press {
 }
 
 function render(content: HTMLElement, api: XPAppApi): () => void {
+  // every cell, digit and face the game can swap in: a sprite first shown mid-game must not blink
+  void warmIcons(/^ms_/);
   const U = ui(api);
   const { h, t } = U;
   const root = U.root(content, 'xpa-mines', 520);

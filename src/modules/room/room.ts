@@ -91,6 +91,8 @@ class RoomApp {
   private debugHour: number | null = null;
   /** the talkie has said hello */
   private greeted = false;
+  /** the desktop's pictures are on their way (headForDesk) */
+  private deskReady = false;
   private lastFrame = performance.now();
   private sinceClock = 0;
   private readonly anchorAt = new Vector3();
@@ -110,6 +112,9 @@ class RoomApp {
         canDrift: () => !this.room?.handoff.atPC,
         hideHint: () => {
           this.note.style.opacity = '0';
+        },
+        onStep: (key) => {
+          if (key === 'projects') this.headForDesk();
         },
       },
       () => tourSights(must(this.room)),
@@ -271,6 +276,7 @@ class RoomApp {
       sitDown: (side) => {
         handoff.sitDown(side);
       },
+      heading: this.headForDesk,
       openResume: () => {
         this.panels.openResume('frame');
       },
@@ -301,6 +307,7 @@ class RoomApp {
     // a route that sits down goes to the monitor; otherwise the talkie says hello (after such a route it does so
     // when the visitor is back in the room)
     if (route.sit) {
+      this.headForDesk(); // the desktop's pictures, while the visitor looks at the room for a moment
       const projects = route.sit === 'projects';
       setTimeout(() => {
         if (projects) this.openProjects();
@@ -314,17 +321,29 @@ class RoomApp {
         REDUCED_MOTION ? 0 : GREET_AFTER_MS,
       );
     }
-    // the desktop module, then its shell (invisible), when the page is idle: a click on a monitor then starts the
-    // flight at once
+    // the desktop's code when the page is idle: a click on a monitor then starts the flight at once. Its pictures
+    // (wallpaper, icons, taskbar) wait for a sign that the visitor is heading there (headForDesk)
     whenIdle(() => {
-      void loadDesktop().then((ok) => {
-        if (ok)
-          whenIdle(() => {
-            if (!handoff.atPC) handoff.ensureDesktop();
-          });
-      });
+      void loadDesktop();
     });
+    this.pin.el.addEventListener('pointerenter', this.headForDesk);
+    this.pin.el.addEventListener('focus', this.headForDesk);
   }
+
+  /**
+   * The visitor may be heading for the desktop (a monitor or the Projects button hovered, a touch on the room, the
+   * tour's projects step): its shell is mounted, invisible, and the pictures the fly-in paints are downloaded, so the
+   * flight shows the desktop complete. Once per page: they stay cached.
+   */
+  private readonly headForDesk = (): void => {
+    if (this.deskReady || !this.room) return;
+    this.deskReady = true;
+    void loadDesktop().then((ok) => {
+      if (!ok)
+        this.deskReady = false; // a failed chunk is tried again next time
+      else this.room?.handoff.prepare();
+    });
+  };
 
   private makeHandOff(scene: RoomScene): HandOff {
     return new HandOff(

@@ -1,20 +1,53 @@
 // The Windows XP bitmaps (c) Microsoft, from github.com/ShizukuIchi/winXP, github.com/rozniak/xfce-winxp-tc
 // (luna.msstyles, msgina, shell icons), github.com/B00merang-Artwork/LinXP, github.com/botoxparty/XP.css (pixel-traced
 // caption and scrollbar buttons), github.com/bartekl1/windows-ui-assets (shell32.dll) and github.com/1j01/jspaint
-// (mspaint tool box). The PNGs are data: URLs in a JSON asset, which Vite inlines into the bundle as one JSON.parse
-// string; the default wallpaper is a JPEG inlined as a data: URL.
-import blissUrl from '../../assets/bliss.jpg?inline';
-import icons from '../../assets/xp-icons.json';
+// (mspaint tool box). Each PNG is a file of its own in src/assets/xp/, which the build emits with a hashed name
+// (vite.config.ts, xpIcons): the module holds only their URLs, and a picture is downloaded when something first shows it
+// (or warms it, warmIcons).
+import { AT, FILES } from 'virtual:xp-icons';
+import blissUrl from '../../assets/bliss.jpg';
 
-export type XPIconKey = keyof typeof icons;
-/** Icon bitmaps as data: URLs, by name. */
-export const XP_ICO: Readonly<Record<XPIconKey, string>> = icons;
-/** The default (Bliss) wallpaper as a data: URL. */
+const lookup: Readonly<Partial<Record<string, string>>> = Object.fromEntries(
+  Object.entries(FILES).map(([name, hash]) => [name, `${AT}${name}${hash}.png`]),
+);
+
+/** A bitmap's URL by a key that may not exist (`ms_n${n}`, `${key}16`). */
+export const ico = (key: string): string | undefined => lookup[key];
+/** The icon bitmaps' URLs, by name. */
+export const XP_ICO: { readonly logo: string } & Readonly<Partial<Record<string, string>>> = {
+  ...lookup,
+  logo: ico('logo') ?? '',
+};
+/** The default (Bliss) wallpaper's URL. */
 export const XP_WALL: string = blissUrl;
 
-const lookup = XP_ICO as Readonly<Partial<Record<string, string>>>;
-/** A bitmap by a key that may not exist (`ms_n${n}`, `${key}16`). */
-export const ico = (key: string): string | undefined => lookup[key];
+/** The URLs of a key's bitmaps: the 32 px one and its 16 px original (bmp shows both). */
+export const bmpUrls = (key: string): string[] => [ico(key), ico(`${key}16`)].filter((u): u is string => !!u);
+
+// decoded pictures stay referenced, so the memory cache keeps them for the page's lifetime
+const warm = new Map<string, Promise<void>>();
+/**
+ * Downloads and decodes pictures before anything shows them: a picture swapped in later (a hover state, a minesweeper
+ * cell, a caption button) then appears in the same frame instead of after a round trip. Resolves when all are in (or
+ * failed).
+ */
+export function warmUrls(urls: Iterable<string>): Promise<void> {
+  const all: Promise<void>[] = [];
+  for (const url of urls) {
+    let p = warm.get(url);
+    if (!p) {
+      const im = new Image();
+      im.src = url;
+      p = im.decode().catch(() => undefined);
+      warm.set(url, p);
+    }
+    all.push(p);
+  }
+  return Promise.all(all).then(() => undefined);
+}
+/** Warms the bitmaps whose keys match. */
+export const warmIcons = (match: RegExp): Promise<void> =>
+  warmUrls(Object.entries(lookup).flatMap(([k, u]) => (u && match.test(k) ? [u] : [])));
 
 export function svg(body: string, vb = '0 0 32 32'): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -42,11 +75,14 @@ export function bmpHot(key: string): string {
   return svg(svgImage(n, 'xn') + (hot ? svgImage(hot, 'xh') : ''));
 }
 
-/** Theme bitmaps (caption buttons, scroll bars, check boxes, tabs...) reach the stylesheets as custom properties. */
+/** The theme's bitmaps: caption buttons, scroll bars, check boxes, tabs, push buttons, the Start button... */
+const THEME = /^(cap|sb|cb|combo|menuCheck|tab|prog|tree[PM]|btn|allProg|tp[CE]|startBtn)/;
+
+/** Theme bitmaps reach the stylesheets as custom properties (url()s of their files). */
 export function installThemeVars(doc: Document = document): void {
   if (doc.getElementById('xp-ico-css')) return;
   const vars = Object.entries(lookup)
-    .filter(([k]) => /^(cap|sb|cb|combo|menuCheck|tab|prog|tree[PM]|btn|allProg|tp[CE]|startBtn)/.test(k))
+    .filter(([k]) => THEME.test(k))
     .map(([k, v]) => `--xpi-${k}:url("${v ?? ''}")`)
     .join(';');
   const st = doc.createElement('style');
@@ -54,3 +90,9 @@ export function installThemeVars(doc: Document = document): void {
   st.textContent = `.xp{${vars}}`;
   doc.head.appendChild(st);
 }
+
+/**
+ * Warms the theme's bitmaps once the desktop is in use: their hover and pressed states swap in on a pointer event, and
+ * a picture that is not in yet would blink.
+ */
+export const warmTheme = (): Promise<void> => warmIcons(THEME);

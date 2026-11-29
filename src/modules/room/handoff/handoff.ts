@@ -12,7 +12,7 @@ import { DESKTOP_DOM, createDesktopRoot } from '../../../services/desktop-regist
 import type { RoomDesktop, RoomMountOptions, RoomOpenOptions } from '../../../services/desktop-registry';
 import type { GameKind, Status } from '../../../types';
 import { CAMERA_DISTANCE } from '../scene/camera';
-import { deskSnapshot, paintDesk, taskButton } from './desk-snapshot';
+import { deskSnapshot, paintDesk, snapshotReady, taskButton, warmDesk } from './desk-snapshot';
 import type { DeskSnapshot, GlassAlign } from './desk-snapshot';
 import { ramp } from '../scene/lighting';
 import { isMesh } from '../scene/materials';
@@ -36,6 +36,11 @@ const FADE_GRACE_MS = 30;
 const GLASS_W = 1024;
 /** The desktop is re-measured for the painted copy while the camera flies (fonts and pictures may still arrive). */
 const SNAPSHOT_EVERY_MS = 250;
+/**
+ * The glass keeps the monitor's picture until every picture of the painted desktop is decoded (a cold cache, a slow
+ * network), and the camera waits on arrival; after this long from the click (ms) the desktop shows with whatever came.
+ */
+const PICTURES_WAIT_MAX_MS = 4000;
 
 /** A stretch of a flight, as shares of its progress (0 = take-off, 1 = arrival). */
 type Stretch = readonly [from: number, to: number];
@@ -271,6 +276,16 @@ export class HandOff {
     }
   }
 
+  /**
+   * The visitor may be heading for a monitor (a hover, a touch, the tour's projects step): the desktop is mounted
+   * (invisible) and the pictures the fly-in paints are downloaded and decoded, so the flight shows it complete at once.
+   */
+  prepare(): void {
+    if (this.phase !== 'room' || !this.desktop()) return;
+    this.ensureDesktop();
+    void warmDesk(this.xpRoot);
+  }
+
   /** Tells the mounted desktop about a language change. */
   setLang(lang: RoomMountOptions['lang']): void {
     if (this.mounted) this.desktop()?.setLang(lang);
@@ -337,6 +352,12 @@ export class HandOff {
     this.host.chrome('pc');
     const gone = this.deskCompany();
     this.ensureDesktop();
+    // usually done on the way here (prepare), and then this only joins it
+    let warmed = false;
+    void warmDesk(this.xpRoot).then(() => {
+      warmed = true;
+    });
+    const startedAt = performance.now();
     const xpRoot = must(this.xpRoot);
     xpRoot.style.opacity = '0';
     xpRoot.style.transform = 'none';
@@ -368,8 +389,8 @@ export class HandOff {
       snap = deskSnapshot(this.xpRoot) ?? snap;
     }, SNAPSHOT_EVERY_MS);
     const reduced = this.host.reducedMotion;
-    const paint = (k: number): void => {
-      const m = reduced ? 1 : over(IN.fold, k);
+    /** m: how far the picture has folded into the taskbar (0..1) */
+    const draw = (m: number): void => {
       if (!snap) {
         gx.drawImage(src, 0, 0, hc.width, hc.height);
         ht.needsUpdate = true;
@@ -396,7 +417,32 @@ export class HandOff {
       }
       ht.needsUpdate = true;
     };
-    paint(0);
+    const paint = (k: number): void => {
+      draw(reduced ? 1 : over(IN.fold, k));
+    };
+    // Flying in, the fold keeps its own clock: it starts when the flight planned it, or later, once the painted
+    // desktop's pictures are all in (until then the glass shows the monitor's picture, as before take-off).
+    const flightMs = this.flightSeconds(FLIGHT_IN_S) * 1000;
+    const foldPlanned = startedAt + IN.fold[0] * flightMs;
+    const foldMs = (IN.fold[1] - IN.fold[0]) * flightMs;
+    let foldAt: number | null = null;
+    const picturesIn = (): boolean =>
+      (warmed && !!snap && snapshotReady(snap)) || performance.now() - startedAt > PICTURES_WAIT_MAX_MS;
+    /** paints the flight's frame; true once the picture has folded away and the desktop may show */
+    const paintIn = (): boolean => {
+      if (foldAt === null) {
+        if (!picturesIn()) {
+          gx.drawImage(src, 0, 0, hc.width, hc.height);
+          ht.needsUpdate = true;
+          return false;
+        }
+        foldAt = Math.max(performance.now(), foldPlanned);
+      }
+      const m = reduced ? 1 : ramp(0, 1, (performance.now() - foldAt) / foldMs);
+      draw(m);
+      return m >= 1;
+    };
+    draw(0);
     glass.map = ht;
     mdata(glass).hand = true;
     const hand: Hand = {
@@ -423,23 +469,29 @@ export class HandOff {
     };
     this.seat = { from, hand };
     const zoomTo = Math.max(vh / f.h, vw / f.w); // cover, not contain: the glass fills the window, nothing around it
+    const arrive = (): void => {
+      clearInterval(snapT);
+      this.phase = 'seated';
+      xpRoot.style.opacity = '1'; // the one and only switch, on a matching frame
+      xpRoot.style.pointerEvents = '';
+      // keyboard (language hotkeys, menus) goes to the desktop right away
+      xpRoot.querySelector<HTMLElement>(DESKTOP_DOM.root)?.focus({ preventScroll: true });
+      requestAnimationFrame(() => {
+        if (this.phase === 'seated') this.isCovered = true;
+      });
+      arrived?.(desk);
+    };
+    // on arrival the camera holds still until the picture has folded away (late pictures delay the fold)
+    const settle = (): void => {
+      if (paintIn()) arrive();
+      else requestAnimationFrame(settle);
+    };
     this.tweenCam(
       { p: aim.clone().addScaledVector(f.n, CAMERA_DISTANCE), t: aim, z: zoomTo },
       this.flightSeconds(FLIGHT_IN_S),
-      () => {
-        clearInterval(snapT);
-        this.phase = 'seated';
-        xpRoot.style.opacity = '1'; // the one and only switch, on a matching frame
-        xpRoot.style.pointerEvents = '';
-        // keyboard (language hotkeys, menus) goes to the desktop right away
-        xpRoot.querySelector<HTMLElement>(DESKTOP_DOM.root)?.focus({ preventScroll: true });
-        requestAnimationFrame(() => {
-          if (this.phase === 'seated') this.isCovered = true;
-        });
-        arrived?.(desk);
-      },
+      settle,
       (k) => {
-        paint(k);
+        if (k < 1) paintIn();
         fadeObjs(gone, 1 - over(IN.melt, k));
         monitors.list.forEach((m, i) => {
           m.halo.opacity = (haloBase[i] ?? 0) * (1 - over(IN.glow, k));

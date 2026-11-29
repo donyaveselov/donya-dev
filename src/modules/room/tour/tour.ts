@@ -102,6 +102,15 @@ export interface TourHost {
   /** false while at the PC: the camera belongs to the hand-off */
   canDrift(): boolean;
   hideHint(): void;
+  /** a step is shown (the projects step: the room gets the desktop's pictures ready) */
+  onStep?(key: TourKey): void;
+}
+
+function preload(src: string): HTMLImageElement {
+  const im = new Image();
+  im.src = src;
+  void im.decode().catch(() => undefined);
+  return im;
 }
 
 interface Drift {
@@ -128,6 +137,8 @@ export class Tour {
   private saved: ReturnType<TourHost['current']> | null = null;
   private cam: Drift | null = null;
   private base: { t: Vector3; z: number } | null = null;
+  /** the mouth's frames, decoded and kept */
+  private readonly frames: HTMLImageElement[] = [];
 
   constructor(
     private readonly host: TourHost,
@@ -158,6 +169,8 @@ export class Tour {
     this.btn = btn;
     this.labelMouth(); // its name from the start (it joins the tab order only once the tour is over)
     mouth.src = TALKIE_FRAMES.idle;
+    // the other mouth shapes are downloaded and decoded now: a frame swapped in mid-line must not blink
+    for (const src of Object.values(TALKIE_FRAMES)) this.frames.push(preload(src));
     bub.addEventListener('click', () => {
       if (this.typing) this.finishLine();
       else if (this.steps && !this.step()?.ask) this.next();
@@ -324,6 +337,7 @@ export class Tour {
   private show(): void {
     const st = must(this.step());
     if (!st.ask) track('tour_step', { step: st.key });
+    this.host.onStep?.(st.key);
     if (st.state) this.setState(st);
     else if (this.saved) this.setState(null);
     for (const k of st.show ?? []) this.shown.add(k);

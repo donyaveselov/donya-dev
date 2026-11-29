@@ -8,6 +8,7 @@ import { clockText, status } from './taskbar/clock';
 import { COMPACT_MAX_W, PHONE_MAX_W, TASKBAR_H, TINY_W } from './store/constants';
 import { closest, h, coarsePointer, now, on, reflow, sessSet } from './dom';
 import { forgetIcons, layoutIcons, wireDesk } from './desktop-icons';
+import { warmTheme } from './icons';
 import { startGame, syncGame } from './session/game';
 import { onKey, onKeyUp, onRootDown, resetHotkeys } from './hotkeys';
 import { onLang, setLang } from './lang';
@@ -158,6 +159,9 @@ function mount(host: HTMLElement, opts: XPMountOptions): XPDesktopApi {
   root.addEventListener('pointerover', (e) => {
     Tip.over(e);
   });
+  // the theme's hover and pressed states, once the visitor starts using the desktop
+  for (const type of ['pointerover', 'keydown'] as const)
+    root.addEventListener(type, () => void warmTheme(), { once: true, passive: true });
   root.addEventListener('pointermove', (e) => {
     S.lastInput = now();
     Tip.move(e);

@@ -17,5 +17,18 @@ import '../apps/browser';
 import '../apps/notepad';
 import '../apps/calculator';
 
+import { bmpUrls, ico } from './icons';
+
 export { XP_ICO, XP_WALL } from './icons';
+
+/**
+ * What the room's fly-in paints besides the pictures the mounted desktop shows (its wallpaper, icons and taskbar): the
+ * Start button (a stylesheet background) and the icons of the window the monitor's picture becomes (the terminal's, a
+ * game's).
+ */
+export const HANDOFF_IMAGES: readonly string[] = [
+  ...[ico('startBtn')].filter((u): u is string => !!u),
+  ...bmpUrls('cmd'),
+  ...bmpUrls('gamepad'),
+];
 export { api } from './desktop';

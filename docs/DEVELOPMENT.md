@@ -109,6 +109,16 @@ certificate for the domain (a free Let's Encrypt one in the panel).
 
 - CSS is minified with esbuild, not Vite's default Lightning CSS: Lightning drops `backdrop-filter` when
   `-webkit-backdrop-filter` is next to it, and the blur is lost in Chrome.
+- No picture is inlined (`assetsInlineLimit: 0` in `vite.config.ts`): each is a file with a hashed name. The XP icons
+  are `src/assets/xp/<name>.png`; the `xpIcons` plugin emits them as `assets/xp/<name>-<hash>.png` and gives the code
+  one small name → hash table (`virtual:xp-icons`) instead of an import per file. A new icon is a new PNG there,
+  used by its name (`bmp('name')`, `ico('name')`).
+- The desktop's pictures load late: its code is prefetched when the room is idle, but the shell is mounted, and the
+  pictures the fly-in paints (wallpaper, desktop icons, Start button, taskbar) fetched, only when the visitor heads for
+  a monitor (`headForDesk` in `src/modules/room/room.ts`). On a cold cache the glass keeps the monitor's picture until
+  they are decoded (`snapshotReady` in `desk-snapshot.ts`), and the camera waits on arrival; after 4 s it goes on
+  regardless. Everything else loads when its window opens; pictures swapped in on an event (hover states, minesweeper
+  cells, the talkie's mouth) are warmed first (`warmIcons`, `warmTheme`) so they do not blink.
 - The sit-down hand-off paints the desktop onto the 3D monitor by reading the desktop's DOM (`.xp`, `.xp-wall image`,
   `.xp-taskbar`, `.xp-startbtn`, `.xp-task`, `.xp-tray`, `.xp-clock`, `.xp-lang`, `.xp-icon`, ...): renaming those
   classes breaks the fly-in without any error. The list is `DESKTOP_DOM` in `src/services/desktop-registry.ts`.

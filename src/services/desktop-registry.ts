@@ -1,6 +1,6 @@
 // The room's side of its contract with the Windows XD desktop: the loaded desktop module, the part of the shell's
 // public API the room calls, the bitmaps it borrows for its own monitors, and the desktop DOM its sit-down hand-off
-// measures.
+// measures (and gets ready before the flight).
 import type { XPDesktopApi } from '../types';
 
 /** What the room uses of the desktop shell. */
@@ -11,10 +11,12 @@ export type RoomOpenOptions = NonNullable<Parameters<RoomDesktop['open']>[0]>;
 /** What the desktop module (src/modules/desktop) exports for the room. */
 export interface DesktopModule {
   api: RoomDesktop;
-  /** Windows XP icon bitmaps as data: URLs; the room borrows the logo. */
+  /** Windows XP icon bitmaps (their files' URLs); the room borrows the logo. */
   XP_ICO: { readonly logo: string };
-  /** The default (Bliss) wallpaper as a data: URL. */
+  /** The default (Bliss) wallpaper's URL. */
   XP_WALL: string;
+  /** what the fly-in paints besides the mounted desktop's own pictures (the Start button, the window's icons) */
+  HANDOFF_IMAGES: readonly string[];
 }
 
 let loaded: DesktopModule | null = null;
@@ -37,6 +39,11 @@ export function desktopLogo(): string | undefined {
 /** The default wallpaper, for a desktop whose wallpaper element has no picture yet. */
 export function desktopWallpaper(): string | undefined {
   return loaded?.XP_WALL;
+}
+
+/** The pictures the fly-in needs that the mounted desktop's DOM does not name (src/modules/desktop/index.ts). */
+export function desktopHandoffImages(): readonly string[] {
+  return loaded?.HANDOFF_IMAGES ?? [];
 }
 
 /** The element the desktop is mounted in (the room's CSS and the regression harness find the desktop under it). */

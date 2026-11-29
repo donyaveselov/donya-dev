@@ -18,6 +18,8 @@ export interface PointerHost {
   lang(): Lang;
   sitDown(side: Side): void;
   openResume(): void;
+  /** the visitor may be about to sit down (a monitor is hovered, a finger is down): get the desktop ready */
+  heading(): void;
 }
 
 export interface Pointer {
@@ -45,11 +47,15 @@ export function watchPointer(r: RoomScene, host: PointerHost): Pointer {
   const monitorAt = (ev: PointerEvent): Side | null => r.monitors.hit(r.monitors.aim(ev, el, r.camera))?.side ?? null;
   el.addEventListener('pointermove', (ev) => {
     const free = host.free() && !downAt;
+    const was = state.hovering;
     state.hovering = free && !!monitorAt(ev);
+    if (state.hovering && !was) host.heading();
     el.style.cursor = state.hovering || (free && frameAt(ev)) ? 'pointer' : 'grab';
   });
   el.addEventListener('pointerdown', (ev) => {
     downAt = [ev.clientX, ev.clientY];
+    // a touch has no hover before its tap: any touch on the room counts
+    if (ev.pointerType !== 'mouse' && host.free()) host.heading();
   });
   el.addEventListener('pointerup', (ev) => {
     const moved = downAt ? Math.abs(ev.clientX - downAt[0]) + Math.abs(ev.clientY - downAt[1]) : Infinity;

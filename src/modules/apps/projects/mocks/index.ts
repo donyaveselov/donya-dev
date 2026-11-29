@@ -1,8 +1,8 @@
 // "Screenshots" for the project documents, by shot kind: Verifikat and Kompi screens rebuilt in HTML from the real
 // products (verifikat.ts, kompi.ts), and real screenshots of the Wax site.
 import type { Lang } from '../../../../types';
-import waxLanding from '../../../../assets/wax-landing.jpg?inline';
-import waxReveal from '../../../../assets/wax-reveal.jpg?inline';
+import waxLanding from '../../../../assets/wax-landing.jpg';
+import waxReveal from '../../../../assets/wax-reveal.jpg';
 import { kompyPdf, kompyQuiz, kompyReport } from './kompi';
 import { batches, exports, verify } from './verifikat';
 
