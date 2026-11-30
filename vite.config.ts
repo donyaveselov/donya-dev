@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
 import type { Plugin } from 'vite';
+import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vitest/config';
 import type * as Seo from './src/services/seo';
 import type { Lang } from './src/types';
@@ -11,7 +12,6 @@ const ROOM_JSON = fileURLToPath(new URL('./public/room.json', import.meta.url));
 const ROUTES_TS = fileURLToPath(new URL('./src/modules/room/routes.ts', import.meta.url));
 const SEO_TS = fileURLToPath(new URL('./src/services/seo.ts', import.meta.url));
 const XP_DIR = fileURLToPath(new URL('./src/assets/xp/', import.meta.url));
-const PUBLIC_DIR = fileURLToPath(new URL('./public/', import.meta.url));
 const XP_ICONS = 'virtual:xp-icons';
 
 /**
@@ -150,48 +150,45 @@ export function routePages(names: () => Promise<readonly string[]> = routeNames,
 }
 
 /**
- * A folder of public/ with its own index.html (the Offgrid web preview, public/offgrid/) opens at /<folder>/ as on the
- * host (DirectoryIndex), and /<folder> redirects there (mod_dir). The dev and preview servers would answer both
- * addresses with the room's page instead.
+ * Pages built beside the room, each in its own folder: the Offgrid preview (offgrid/index.html, src/offgrid-preview/).
+ * The host redirects /offgrid to /offgrid/ (mod_dir); the dev and preview servers would answer it with the room's page
+ * instead, so they redirect the same way.
  */
-export function publicIndex(): Plugin {
-  const rewrite = (
+const PAGES = ['offgrid'] as const;
+
+export function pageFolders(): Plugin {
+  const redirect = (
     req: { url?: string },
     res: { statusCode: number; setHeader: (name: string, value: string) => void; end: () => void },
     next: () => void,
   ): void => {
     const [path = '', query] = (req.url ?? '').split('?');
-    const search = query === undefined ? '' : `?${query}`;
-    const folder = /^\/[\w-]+(\/[\w-]+)*\/?$/.test(path) ? path.replace(/\/$/, '') : '';
-    if (!folder || !existsSync(`${PUBLIC_DIR}${folder.slice(1)}/index.html`)) {
-      next();
-      return;
-    }
-    if (path.endsWith('/')) {
-      req.url = `${path}index.html${search}`;
+    if (!(PAGES as readonly string[]).includes(path.slice(1))) {
       next();
       return;
     }
     res.statusCode = 301;
-    res.setHeader('Location', `${path}/${search}`);
+    res.setHeader('Location', `${path}/${query === undefined ? '' : `?${query}`}`);
     res.end();
   };
   return {
-    name: 'donya:public-index',
+    name: 'donya:page-folders',
     configureServer(server) {
-      server.middlewares.use(rewrite);
+      server.middlewares.use(redirect);
     },
     configurePreviewServer(server) {
-      server.middlewares.use(rewrite);
+      server.middlewares.use(redirect);
     },
   };
 }
 
 // `vite build` makes the site for donya.dev (dist/). Its URLs are absolute (base '/'), so the page works in every route
-// folder. Only index.html is a build input.
+// folder. The inputs are index.html (the room) and the pages in their own folders (PAGES).
 export default defineConfig({
   base: '/',
-  plugins: [roomCacheBust(), xpIcons(), routePages(), publicIndex()],
+  plugins: [vue(), roomCacheBust(), xpIcons(), routePages(), pageFolders()],
+  // Vue without the Options API (the Offgrid page uses <script setup> only): a few kB less to download
+  define: { __VUE_OPTIONS_API__: 'false' },
   build: {
     // The room chunk (three.js) is about 670 kB; the desktop's is under 300 kB. Warn only when one outgrows that.
     chunkSizeWarningLimit: 750,
@@ -202,6 +199,17 @@ export default defineConfig({
     // esbuild, not the default Lightning CSS: Lightning drops `backdrop-filter` when `-webkit-backdrop-filter` sits
     // next to it (the blur is lost in Chrome); esbuild keeps both.
     cssMinify: 'esbuild',
+    // No modulepreload polyfill: with two pages it becomes a chunk of its own, one more request before the room starts.
+    // It only made browsers without <link rel="modulepreload"> (Safari before 17) fetch a lazy chunk's imports early.
+    modulePreload: { polyfill: false },
+    rolldownOptions: {
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        ...Object.fromEntries(
+          PAGES.map((name) => [name, fileURLToPath(new URL(`./${name}/index.html`, import.meta.url))]),
+        ),
+      },
+    },
   },
   test: {
     include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs', 'worker/src/**/*.test.ts'],

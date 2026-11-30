@@ -239,8 +239,8 @@ export const PROJECTS: readonly Project[] = [
     repo: 'https://github.com/donyaveselov/offgrid',
     site: { app: 'offgrid' },
     summary: {
-      ru: 'Приватный AI-чат для macOS и Windows. Модели работают на вашем компьютере через QVAC SDK от Tether: нет сервера, нет аккаунта, после загрузки модели всё работает без интернета. На этом рабочем столе он открывается как веб-превью: настоящий интерфейс с примерами чатов, а чтобы поговорить с моделью, нужно приложение с GitHub.',
-      en: "A private AI chat for macOS and Windows. Models run on your own computer through Tether's QVAC SDK: no server, no account, and once a model is downloaded it works offline. On this desktop it opens as a web preview: the real interface with sample chats, and to talk to a model you get the app from GitHub.",
+      ru: 'Приватный AI-чат для macOS и Windows. Модели работают на вашем компьютере через QVAC SDK от Tether: нет сервера, нет аккаунта, после загрузки модели всё работает без интернета. На этом рабочем столе открывается лёгкое веб-превью: интерфейс приложения, пересобранный на Vue, с примерами чатов. Чтобы поговорить с моделью, нужно приложение с GitHub.',
+      en: "A private AI chat for macOS and Windows. Models run on your own computer through Tether's QVAC SDK: no server, no account, and once a model is downloaded it works offline. On this desktop it opens as a light web preview: the app's interface rebuilt in Vue, with sample chats. To talk to a model, get the app from GitHub.",
     },
     stack: [
       'Electron',

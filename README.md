@@ -46,21 +46,20 @@ into one HTML file. That is why the history starts with an import and not with a
 
 Node 24 (`nvm use` reads `.nvmrc`), then `npm ci`.
 
-| Command                | What                                                                                                  |
-| ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| `npm run dev`          | dev server with hot reload                                                                            |
-| `npm run build`        | the multi-file site in `dist/`                                                                        |
-| `npm run preview`      | serve `dist/` (port 4173)                                                                             |
-| `npm run check`        | everything CI runs before the build: typecheck, lint, format check, tests                             |
-| `npm run typecheck`    | `tsc --noEmit`, strict, for the app and the typed scripts                                             |
-| `npm run lint`         | ESLint (typescript-eslint strict + stylistic, type-checked)                                           |
-| `npm run format`       | Prettier (`format:check` only checks)                                                                 |
-| `npm test`             | Vitest: the DOM-free logic of the room, the desktop and the deploy                                    |
-| `npm run regress`      | pixel regression capture; `npm run compare` diffs two captures                                        |
-| `npm run pack:room`    | re-pack `public/room.json` from a Blender export                                                      |
-| `npm run offgrid:demo` | rebuild the Offgrid web preview from `../offgrid` (`npm run build:demo` there) into `public/offgrid/` |
-| `npm run deploy`       | check, build, upload `dist/` over FTP with TLS (`-- --dry-run` shows the plan)                        |
-| `npm run resume:pdf`   | the resume as PDF (RU, EN) from a running `npm run preview`, into `resume-pdf/`                       |
+| Command              | What                                                                            |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `npm run dev`        | dev server with hot reload                                                      |
+| `npm run build`      | the multi-file site in `dist/`                                                  |
+| `npm run preview`    | serve `dist/` (port 4173)                                                       |
+| `npm run check`      | everything CI runs before the build: typecheck, lint, format check, tests       |
+| `npm run typecheck`  | `tsc --noEmit`, strict, for the app and the typed scripts                       |
+| `npm run lint`       | ESLint (typescript-eslint strict + stylistic, type-checked)                     |
+| `npm run format`     | Prettier (`format:check` only checks)                                           |
+| `npm test`           | Vitest: the DOM-free logic of the room, the desktop and the deploy              |
+| `npm run regress`    | pixel regression capture; `npm run compare` diffs two captures                  |
+| `npm run pack:room`  | re-pack `public/room.json` from a Blender export                                |
+| `npm run deploy`     | check, build, upload `dist/` over FTP with TLS (`-- --dry-run` shows the plan)  |
+| `npm run resume:pdf` | the resume as PDF (RU, EN) from a running `npm run preview`, into `resume-pdf/` |
 
 The harness, re-packing the model, deploying and the traps worth knowing are in
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
@@ -69,6 +68,7 @@ The harness, re-packing the model, deploying and the traps worth knowing are in
 
 ```
 index.html             page head and the room's markup (top bar, resume sheet)
+offgrid/index.html     the Offgrid preview at /offgrid/ (the Offgrid window on the desktop): its own small Vue page
 src/
   main.ts              entry: the room first; the desktop is loaded once the room is up
   modules/             one folder per feature
@@ -83,9 +83,10 @@ src/
   store/               page-wide state: the one mute switch
   content/             texts: projects, resume, profile, stack
   components/kit/      the apps' small DOM kit (h(), menus, bindings)
+  offgrid-preview/     the Offgrid preview: a light Vue rebuild of the app's interface with sample chats
   i18n/  types/  enums/  utils/  assets/
 scripts/           deploy.mjs (FTP deploy), pack-room.mjs (Blender export -> room.json), regress.mjs + compare.mjs
-public/            room.json, wallpapers, screenshots, music/ (the lofi loop, with its CREDITS.txt), offgrid/ (the Offgrid web preview), .htaccess
+public/            room.json, wallpapers, screenshots, music/ (the lofi loop, with its CREDITS.txt), .htaccess
 worker/            the analytics: a Cloudflare Worker with D1 (src/index.ts, migrations/, wrangler.toml)
 deploy/            analytics.sample.php: the template of the private copy of the analytics' Telegram settings
 docs/              DEVELOPMENT.md

@@ -41,7 +41,7 @@ function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
     if (statSync(p).isDirectory()) return files(p);
-    return /\.(ts|css|json|html)$/.test(n) && !n.endsWith('.test.ts') ? [p] : [];
+    return /\.(ts|vue|css|json|html)$/.test(n) && !n.endsWith('.test.ts') ? [p] : [];
   });
 }
 

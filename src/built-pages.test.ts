@@ -1,7 +1,8 @@
 // The site as the build writes it (vite build into .work/): every page in both languages, as crawlers read it.
-import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROUTES } from './modules/room/routes';
@@ -22,8 +23,8 @@ beforeAll(async () => {
   rmSync(OUT, { recursive: true, force: true });
   await build({ root: ROOT, logLevel: 'silent', build: { outDir: OUT, emptyOutDir: true } });
   pages = files(OUT)
-    // not the copies of public/ (the Offgrid web preview in offgrid/): those are pages of their own, not routes
-    .filter((f) => f.endsWith('index.html') && !existsSync(join(ROOT, 'public', relative(OUT, f))))
+    // not the pages built beside the room (offgrid/, see PAGES in vite.config.ts): they are no routes of the room
+    .filter((f) => f.endsWith('index.html') && !relative(OUT, f).startsWith(`offgrid${sep}`))
     .map((f) => ({
       path: `/${relative(OUT, f)
         .split(sep)
@@ -70,5 +71,18 @@ describe('the built pages', () => {
   it('come with the sitemap and robots.txt', () => {
     expect(out('sitemap.xml')).toContain('<loc>https://donya.dev/ru/resume/</loc>');
     expect(out('robots.txt')).toMatch(/^User-agent: \*\nAllow: \/\n[\s\S]*Sitemap: https:\/\/donya\.dev\/sitemap\.xml/);
+  });
+});
+
+describe('the Offgrid preview page', () => {
+  it('is light: its own small scripts and styles, no fonts, and nothing of the room', () => {
+    const html = out('offgrid/index.html');
+    const refs = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+)"/g)].map((m) => m[1] ?? '');
+    expect(refs.some((r) => r.endsWith('.js'))).toBe(true);
+    expect(refs.some((r) => r.endsWith('.css'))).toBe(true);
+    const sizes = [html, ...refs.map(out)].map((s) => gzipSync(s).length);
+    // the host is slow from where many visitors are: the whole page stays far below the room's first request
+    expect(sizes.reduce((a, b) => a + b, 0)).toBeLessThan(50_000);
+    for (const r of refs) expect(out(r)).not.toMatch(/@font-face|room\.json|THREE/);
   });
 });
