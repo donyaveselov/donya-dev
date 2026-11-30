@@ -55,8 +55,13 @@ describe('content integrity', () => {
     if (!kompy) throw new Error('no kompy');
     expect(siteUrl(kompy, 'en')).toBe('https://kompy.app/en');
     expect(siteUrl(kompy, 'ru')).toBe('https://kompy.app/');
+    // a web preview kept in public/ is a folder of this site, opened with the slash its relative URLs need
+    const offgrid = findProject('offgrid');
+    if (!offgrid) throw new Error('no offgrid');
+    expect(siteApp(offgrid)).toBe('offgrid');
+    expect(siteUrl(offgrid, 'ru')).toBe('https://donya.dev/offgrid/');
     for (const p of PROJECTS) {
-      expect(p.url).toMatch(/^https:\/\/[a-z0-9.-]+$/);
+      expect(p.url).toMatch(/^https:\/\/[a-z0-9.-]+(\/[a-z0-9-]+)?$/);
       if (p.repo) expect(p.repo).toMatch(/^https:\/\/github\.com\//);
     }
   });

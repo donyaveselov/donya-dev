@@ -1,5 +1,5 @@
 // The site as the build writes it (vite build into .work/): every page in both languages, as crawlers read it.
-import { readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
@@ -22,7 +22,8 @@ beforeAll(async () => {
   rmSync(OUT, { recursive: true, force: true });
   await build({ root: ROOT, logLevel: 'silent', build: { outDir: OUT, emptyOutDir: true } });
   pages = files(OUT)
-    .filter((f) => f.endsWith('index.html'))
+    // not the copies of public/ (the Offgrid web preview in offgrid/): those are pages of their own, not routes
+    .filter((f) => f.endsWith('index.html') && !existsSync(join(ROOT, 'public', relative(OUT, f))))
     .map((f) => ({
       path: `/${relative(OUT, f)
         .split(sep)

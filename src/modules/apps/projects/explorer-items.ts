@@ -108,7 +108,8 @@ export function listItems(path: readonly string[], t: (d: Text) => string): Item
   out.push({
     key: 'url',
     icon: 'url',
-    name: `${bare(p.url)}.url`,
+    // a file name has no slashes: donya.dev/offgrid is donya.dev-offgrid.url
+    name: `${bare(p.url).replaceAll('/', '-')}.url`,
     type: T.shortcut,
     desc: p.url,
     sub: bare(p.url),

@@ -34,7 +34,7 @@ describe('the My Projects folder', () => {
       expect(items[1]?.open).toEqual({ app: 'project', params: { id: p.id, shot: 0 } });
       expect(items[1]?.name).toBe(`${p.shots[0]?.kind ?? ''}.png`);
       expect(items.at(-1)?.open).toEqual({ app: 'browser', params: { url: p.url } });
-      expect(items.at(-1)?.name).toBe(`${bare(p.url)}.url`);
+      expect(items.at(-1)?.name).toBe(`${bare(p.url).replaceAll('/', '-')}.url`);
     }
   });
 

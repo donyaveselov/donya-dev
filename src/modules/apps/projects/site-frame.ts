@@ -4,7 +4,7 @@
 import { fill } from '../../../i18n/i18n';
 import type { Bilingual } from '../../../types';
 import type { Builders } from '../../../components/kit/kit';
-import { host } from '../browser/browser-url';
+import { host, onThisOrigin } from '../browser/browser-url';
 
 const T = {
   opening: { ru: 'Открывается ', en: 'Opening ' },
@@ -35,11 +35,16 @@ export function siteFrame(K: Builders, o: SiteFrameOptions): HTMLElement {
   K.onCleanup(() => {
     alive = false;
   });
-  fetch(probe, { mode: 'no-cors', cache: 'no-store' }).then(
+  fetch(onThisOrigin(probe), { mode: 'no-cors', cache: 'no-store' }).then(
     () => {
       if (!alive) return;
       wait.replaceWith(
-        h('iframe.xpa-site-frame', { src: o.src, title: site, allow: 'fullscreen', referrerpolicy: 'no-referrer' }),
+        h('iframe.xpa-site-frame', {
+          src: onThisOrigin(o.src),
+          title: site,
+          allow: 'fullscreen',
+          referrerpolicy: 'no-referrer',
+        }),
       );
     },
     () => {

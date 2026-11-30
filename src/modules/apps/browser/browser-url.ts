@@ -28,8 +28,24 @@ export function searchQuery(u: string): string {
 /** My own sites, which open inside the window. */
 export const isOwnSite = (u: string): boolean => /^https:\/\/([a-z0-9-]+\.)*donya\.dev(\/|$)/i.test(u);
 
+/** This site's origin at the start of an address. */
+const HERE = /^https:\/\/(www\.)?donya\.dev(?=\/|[?#]|$)/i;
+
+/** A project published as a folder of this site (donya.dev/offgrid, a web preview kept in public/). */
+function isProjectPage(u: string): boolean {
+  if (!HERE.test(u)) return false;
+  const path = u.replace(HERE, '');
+  return PROJECTS.some((p) => {
+    const base = HERE.test(p.url) ? p.url.replace(HERE, '') : '';
+    return base !== '' && path.startsWith(base) && /^([/?#]|$)/.test(path.slice(base.length));
+  });
+}
+
 /** This very site: inside its own window it would load the whole room again, and the desktop in it, and so on. */
-export const isThisSite = (u: string): boolean => /^https:\/\/(www\.)?donya\.dev(\/|[?#]|$)/i.test(u);
+export const isThisSite = (u: string): boolean => HERE.test(u) && !isProjectPage(u);
+
+/** An address of this site as a path, so a frame loads it from wherever the desktop is served (the dev server too). */
+export const onThisOrigin = (u: string): string => (HERE.test(u) ? u.replace(HERE, '') || '/' : u);
 
 /** Search on this computer: app ids (through their aliases) and then projects ('project:<id>'). */
 export function searchHits(q: string): string[] {

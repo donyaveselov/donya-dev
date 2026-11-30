@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME, isOwnSite, isThisSite, normalize, searchHits, searchQuery } from './browser-url';
+import { HOME, isOwnSite, isThisSite, normalize, onThisOrigin, searchHits, searchQuery } from './browser-url';
 
 describe('navigator address bar', () => {
   it('normalizes what is typed', () => {
@@ -29,6 +29,14 @@ describe('navigator address bar', () => {
     expect(isThisSite('https://www.donya.dev/#resume')).toBe(true);
     expect(isThisSite('https://wax.donya.dev/')).toBe(false);
     expect(isThisSite('https://donya.dev.evil.com')).toBe(false);
+    // a project kept as a folder of the site is a page of its own, not the room
+    expect(isThisSite('https://donya.dev/offgrid/')).toBe(false);
+    expect(isThisSite('https://donya.dev/offgridx')).toBe(true);
+    expect(isThisSite('https://donya.dev/resume')).toBe(true);
+    expect(isOwnSite('https://donya.dev/offgrid/')).toBe(true);
+    expect(onThisOrigin('https://donya.dev/offgrid/')).toBe('/offgrid/');
+    expect(onThisOrigin('https://donya.dev')).toBe('/');
+    expect(onThisOrigin('https://wax.donya.dev/?lang=en')).toBe('https://wax.donya.dev/?lang=en');
   });
   it('searches apps by alias and projects by name and stack', () => {
     expect(searchHits('mines')).toEqual(['minesweeper']);

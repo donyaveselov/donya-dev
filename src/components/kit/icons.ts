@@ -1,5 +1,5 @@
 // The apps' icons: Windows XP bitmaps (32 px, with the 16 px original where XP had one), toolbar glyphs (16 px and
-// the 24 px originals for large toolbar buttons), and the drawn icons of the three projects.
+// the 24 px originals for large toolbar buttons), and the drawn icons of the projects.
 import { bmp, ico, svg, svgImage } from '../../modules/desktop/icons';
 
 // Style of the drawn icons: flat fills, a darker 1 px outline, a soft white highlight on the upper half, a faint shadow.
@@ -46,6 +46,15 @@ export const ICONS = {
       '<ellipse cx="16" cy="7.3" rx="8.4" ry="1.8" fill="#b03adf"/>' +
       '<path d="M11 6.6l2.4-1.4 1.6 1.6-2.2 1.2zM17.4 6.2l2.6-.8.8 1.6-2.6.6z" fill="#e7b6ff" opacity=".85"/>' +
       '<path d="M9 10l1.8 16" stroke="#fff" stroke-width="1.4" opacity=".7"/>',
+  ),
+  // the app's own icon: a warm lamp over a dark hill in a night-blue tile
+  offgrid: svg(
+    SH +
+      '<rect x="3.5" y="3.5" width="25" height="25" rx="6" fill="#33497a" stroke="#141b2d"/>' +
+      '<circle cx="16" cy="14" r="7.4" fill="#ffc56a" opacity=".3"/>' +
+      '<circle cx="16" cy="14" r="4" fill="#ffc56a" stroke="#d9861c"/>' +
+      '<path d="M4 20.8c4-1.8 8-1.2 12-.4s8 .8 12-.6v4.7a3.5 3.5 0 0 1-3.5 3.5h-17A3.5 3.5 0 0 1 4 24.5z" fill="#141b2d"/>' +
+      '<path d="M5 9.5a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v1.5H5z" fill="#fff" opacity=".14"/>',
   ),
 } as const;
 

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
 import type { Plugin } from 'vite';
@@ -11,6 +11,7 @@ const ROOM_JSON = fileURLToPath(new URL('./public/room.json', import.meta.url));
 const ROUTES_TS = fileURLToPath(new URL('./src/modules/room/routes.ts', import.meta.url));
 const SEO_TS = fileURLToPath(new URL('./src/services/seo.ts', import.meta.url));
 const XP_DIR = fileURLToPath(new URL('./src/assets/xp/', import.meta.url));
+const PUBLIC_DIR = fileURLToPath(new URL('./public/', import.meta.url));
 const XP_ICONS = 'virtual:xp-icons';
 
 /**
@@ -148,11 +149,49 @@ export function routePages(names: () => Promise<readonly string[]> = routeNames,
   };
 }
 
+/**
+ * A folder of public/ with its own index.html (the Offgrid web preview, public/offgrid/) opens at /<folder>/ as on the
+ * host (DirectoryIndex), and /<folder> redirects there (mod_dir). The dev and preview servers would answer both
+ * addresses with the room's page instead.
+ */
+export function publicIndex(): Plugin {
+  const rewrite = (
+    req: { url?: string },
+    res: { statusCode: number; setHeader: (name: string, value: string) => void; end: () => void },
+    next: () => void,
+  ): void => {
+    const [path = '', query] = (req.url ?? '').split('?');
+    const search = query === undefined ? '' : `?${query}`;
+    const folder = /^\/[\w-]+(\/[\w-]+)*\/?$/.test(path) ? path.replace(/\/$/, '') : '';
+    if (!folder || !existsSync(`${PUBLIC_DIR}${folder.slice(1)}/index.html`)) {
+      next();
+      return;
+    }
+    if (path.endsWith('/')) {
+      req.url = `${path}index.html${search}`;
+      next();
+      return;
+    }
+    res.statusCode = 301;
+    res.setHeader('Location', `${path}/${search}`);
+    res.end();
+  };
+  return {
+    name: 'donya:public-index',
+    configureServer(server) {
+      server.middlewares.use(rewrite);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(rewrite);
+    },
+  };
+}
+
 // `vite build` makes the site for donya.dev (dist/). Its URLs are absolute (base '/'), so the page works in every route
 // folder. Only index.html is a build input.
 export default defineConfig({
   base: '/',
-  plugins: [roomCacheBust(), xpIcons(), routePages()],
+  plugins: [roomCacheBust(), xpIcons(), routePages(), publicIndex()],
   build: {
     // The room chunk (three.js) is about 670 kB; the desktop's is under 300 kB. Warn only when one outgrows that.
     chunkSizeWarningLimit: 750,

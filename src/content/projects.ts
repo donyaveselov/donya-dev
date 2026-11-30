@@ -10,12 +10,13 @@ export interface Shot {
 export interface Project {
   id: string;
   /** A key of the app icons. */
-  icon: 'verifikat' | 'wax' | 'kompy';
+  icon: 'verifikat' | 'wax' | 'kompy' | 'offgrid';
   name: Bilingual;
   tagline: Bilingual;
   type: Bilingual;
   period: Bilingual;
   role: Bilingual;
+  /** The live site, or a folder of this site (donya.dev/offgrid) for a web preview kept in public/. */
   url: string;
   repo?: string;
   /** The desktop program that shows the live site in its own window; without one the site opens in Navigator. */
@@ -220,6 +221,69 @@ export const PROJECTS: readonly Project[] = [
           ru: 'PDF-отчёт от бота: обложка и страница страны',
           en: 'The PDF report from the bot: cover and a country page',
         },
+      },
+    ],
+  },
+  {
+    id: 'offgrid',
+    icon: 'offgrid',
+    name: { ru: 'Offgrid', en: 'Offgrid' },
+    tagline: {
+      ru: 'Приватный AI-чат, модели работают на своём компьютере',
+      en: 'A private AI chat with models running on your own computer',
+    },
+    type: { ru: 'Свой проект, открытый код', en: 'Own project, open source' },
+    period: { ru: 'ноябрь 2026', en: 'Nov 2026' },
+    role: { ru: 'Автор', en: 'Author' },
+    url: 'https://donya.dev/offgrid',
+    repo: 'https://github.com/donyaveselov/offgrid',
+    site: { app: 'offgrid' },
+    summary: {
+      ru: 'Приватный AI-чат для macOS и Windows. Модели работают на вашем компьютере через QVAC SDK от Tether: нет сервера, нет аккаунта, после загрузки модели всё работает без интернета. На этом рабочем столе он открывается как веб-превью: настоящий интерфейс с примерами чатов, а чтобы поговорить с моделью, нужно приложение с GitHub.',
+      en: "A private AI chat for macOS and Windows. Models run on your own computer through Tether's QVAC SDK: no server, no account, and once a model is downloaded it works offline. On this desktop it opens as a web preview: the real interface with sample chats, and to talk to a model you get the app from GitHub.",
+    },
+    stack: [
+      'Electron',
+      'React',
+      'Zustand',
+      'TypeScript',
+      'QVAC SDK',
+      'llama.cpp',
+      'Vitest',
+      'Playwright',
+      'GitHub Actions',
+    ],
+    highlights: [
+      {
+        ru: 'Ответы приходят потоком: Markdown, подсветка кода, отдельный блок размышлений, остановка и «попробовать ещё раз». У каждого ответа видна скорость и то, считался ли он на GPU.',
+        en: 'Answers stream in with Markdown, highlighted code, a separate thinking section, stop and try again. Each answer shows its speed and whether it ran on the GPU.',
+      },
+      {
+        ru: 'Модели скачиваются с паузой и продолжением, в том числе после перезапуска. До загрузки приложение оценивает, хватит ли памяти.',
+        en: 'Models download with pause and resume, also after a restart. Before a download the app estimates whether the model fits in memory.',
+      },
+      {
+        ru: 'Поток дешёвый: main склеивает токены в одно сообщение за кадр, текущий ответ живёт отдельно от чата, а Markdown разбит на блоки, и заново разбирается только последний.',
+        en: 'Streaming stays cheap: main joins tokens into one message per frame, the running answer lives apart from the chat, and Markdown is split into blocks so only the last one is parsed again.',
+      },
+      {
+        ru: 'Рендереру не доверяют: он видит фиксированный список вызовов, а вывод модели не может выполнить HTML, загрузить внешние картинки или увести окно.',
+        en: 'The renderer is not trusted: it sees a fixed list of calls, and model output cannot run HTML, load remote images or navigate the window.',
+      },
+      {
+        ru: 'Чаты хранятся локально: поиск по сообщениям, экспорт в Markdown. Запись атомарная и упорядоченная, при сбое посреди ответа написанное сохраняется.',
+        en: 'Chats stay local, with search inside messages and export to Markdown. Writes are atomic and ordered, so a crash mid-answer keeps what was written.',
+      },
+      {
+        ru: 'Страница диагностики в режиме разработчика проверяет хранилище, движок, загрузки и ответы на самом компьютере и пишет отчёт. Проверено на Mac с M3 Pro и на Windows 10 с RTX 3080.',
+        en: 'In dev mode a Diagnostics page checks storage, the engine, downloads and answers on the computer itself and writes a report. Tested on an M3 Pro Mac and on Windows 10 with an RTX 3080.',
+      },
+    ],
+    shots: [
+      { kind: 'offgrid-chat', title: { ru: 'Чат: код и скорость ответа', en: 'A chat: code and the answer speed' } },
+      {
+        kind: 'offgrid-models',
+        title: { ru: 'Модели и оценка памяти', en: 'The models and their memory estimates' },
       },
     ],
   },

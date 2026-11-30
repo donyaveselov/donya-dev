@@ -24,6 +24,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "pack:room": "node scripts/pack-room.mjs",
+    "offgrid:demo": "npm run build:demo --prefix ../offgrid && rm -rf public/offgrid && cp -R ../offgrid/dist/demo public/offgrid",
     "regress": "node scripts/regress.mjs",
     "compare": "node scripts/compare.mjs",
     "deploy": "npm run check && npm run build && node scripts/deploy.mjs",

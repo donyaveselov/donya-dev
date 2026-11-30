@@ -1,8 +1,10 @@
 // "Screenshots" for the project documents, by shot kind: Verifikat and Kompi screens rebuilt in HTML from the real
-// products (verifikat.ts, kompi.ts), and real screenshots of the Wax site.
+// products (verifikat.ts, kompi.ts), and real screenshots of the Wax site and the Offgrid app.
 import type { Lang } from '../../../../types';
 import waxLanding from '../../../../assets/wax-landing.jpg';
 import waxReveal from '../../../../assets/wax-reveal.jpg';
+import offgridChat from '../../../../assets/offgrid-chat.jpg';
+import offgridModels from '../../../../assets/offgrid-models.jpg';
 import { kompyPdf, kompyQuiz, kompyReport } from './kompi';
 import { batches, exports, verify } from './verifikat';
 
@@ -24,4 +26,6 @@ export const MOCKS: Readonly<Record<string, MockFn>> = {
   'kompy-quiz': kompyQuiz,
   'kompy-report': kompyReport,
   'kompy-pdf': kompyPdf,
+  'offgrid-chat': photo(offgridChat),
+  'offgrid-models': photo(offgridModels),
 };
